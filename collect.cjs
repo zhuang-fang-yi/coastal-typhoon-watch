@@ -22,19 +22,27 @@ async function collect(){
  try{
  const page=await browser.newPage({timezoneId:'Asia/Shanghai',locale:'zh-CN'})
  let active,latest,tracks={},failure
- page.on('requestfailed',r=>{if(r.url().includes('/tc-api/tc/'))failure=r.failure()?.errorText})
+ const signals=new Set()
+ await page.route('**/*',route=>['image','font','media'].includes(route.request().resourceType())?route.abort():route.continue())
+ page.on('pageerror',e=>signals.add(e.name))
+ page.on('response',r=>{
+ const type=r.request().resourceType()
+ if(['script','document'].includes(type)&&r.status()>=400)signals.add(type+' HTTP '+r.status())
+ if(type==='document')signals.add('doc '+r.status())
+ })
+ page.on('requestfailed',r=>{if(r.resourceType()==='script')signals.add('script '+r.failure()?.errorText); if(r.url().includes('/tc-api/tc/'))failure=r.failure()?.errorText})
  page.on('response',async r=>{
  if(!r.url().startsWith('https://www.gd121.cn/tc-api/tc/'))return
  try{
  const {seq,status,data}=await r.json()
- if(status!==0)return
+ signals.add(seq+' status '+status);if(status!==0)return
  if(seq==='tcAPI_009'&&Array.isArray(data))active=data
  if(seq==='tcAPI_007')latest=Object.values(data).flat().sort((a,b)=>String(b.startTime||'').localeCompare(a.startTime||''))[0]
  if(seq==='tcAPI_002')Object.assign(tracks,data)
  }catch{failure='Non-JSON '+new URL(r.url()).pathname+' HTTP '+r.status()}
  })
  await page.goto(url,{waitUntil:'commit',timeout:30000})
- for(let i=0;i<45;i++){
+ for(let i=0;i<65;i++){
  await page.waitForTimeout(1000)
  if(failure&&!active&&i>12)throw Error(failure)
  if(!active)continue
@@ -45,7 +53,8 @@ async function collect(){
  const history=!ids.length&&latest?.active===0&&tracks[latest.tsId]?normalize(latest.tsId,tracks,latest):null
  return {checked:new Date().toISOString(),storms,history}
  }
- throw Error('Incomplete active storm list or track')
+ const title=(await page.title()).replace(/[^a-zA-Z0-9\u4e00-\u9fff ]/g,'').slice(0,40)
+ throw Error('Incomplete list or track: '+title+' '+[...signals].join(', '))
  }finally{await browser.close()}
 }
 async function main(){
