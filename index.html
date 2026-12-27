@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>海岸风眼 · 台风实况与预警（演示）</title>
+<title>海岸风眼 · 广东台风路径与实况</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f2f6fa;color:#132f49;font:15px/1.55 "Microsoft YaHei",sans-serif}
@@ -73,111 +73,152 @@ main{padding-top:14px}summary{padding:14px;flex-wrap:wrap;gap:6px}summary b{font
 }
 </style>
 <svg width="0" height="0" style="position:absolute"><symbol id="storm" viewBox="0 0 40 40"><path fill="currentColor" fill-rule="evenodd" d="M34 1Q10 0 6 17Q3 29 15 33L6 39Q30 40 34 23Q37 11 25 7ZM20 13a7 7 0 1 0 .01 0"/></symbol></svg>
+<style>
+[hidden]{display:none!important}
+.notice{background:#fff7df;border:1px solid #ecd498;border-radius:14px;padding:18px 22px;margin:18px 0}
+#status{font-size:clamp(22px,3vw,32px);margin:8px 0}
+#summary{background:#133961;color:white;border-radius:16px;padding:24px}
+#checked,#note{color:#d0e6ff}
+#chart{position:static;height:auto;display:block}
+.sea{min-height:0;aspect-ratio:auto;background:#e3f2fc;display:grid;align-items:center}
+#times{display:flex;overflow:auto;padding-bottom:8px}
+#times button{flex:none}
+#choose{margin-top:0}
+#times button:focus-visible{outline-offset:-3px}
+#obs{font-size:14px;margin-top:10px}
+#summary a{color:white}
+</style>
+<script>
+const $=id=>document.getElementById(id)
+
+</script>
 <header><div>
-<div class="group"><svg width="39" height="39" color="#106acd"><use href="#storm"/></svg><h1>海岸风眼</h1><span class="subtitle muted">台风实况与预警</span></div>
-<span class="demo">数据仅为演示使用，请勿据此作出防灾决策</span>
-<select id="city" aria-label="选择所在地区"></select>
+<div class="group"><svg width="39" height="39" color="#106acd"><use href="#storm"/></svg><h1>海岸风眼</h1><span class="subtitle muted">广东台风路径</span></div>
+<a href="https://www.gd121.cn/tq/tf/list.shtml">广东气象网 ↗</a>
 </div></header>
 <main>
-<details id="alert">
-<summary><span class="group"><svg id="shield" viewBox="0 0 40 40"><path d="M20 2L37 34H3Z" stroke="var(--signal)" fill="var(--signal)" stroke-linejoin="round" stroke-width="4"/><path d="M20 13v10m0 3v3" stroke="var(--mark)" stroke-width="3.6"/></svg>
-<span aria-live="polite"><b id="warning"></b><small>模拟气象台 · 09 月 16 日 08:10 发布（演示）</small></span></span>
-<strong>防御指引</strong></summary>
-<p id="guide"></p></details>
+<section id="summary" aria-live="polite">
+<div class="row"><b>广东气象网 · 责任海区</b><span id="checked">北京时间</span></div>
+<h2 id="status">正在核验台风信息…</h2><div id="note"></div>
+</section>
+<section class="notice row"><div><h2>本地预警需另行查询</h2>本站未接入区县预警。台风列表为空不代表当地没有预警。</div><a href="https://www.gd121.cn/yj/index.shtml">查看广东官方预警 ↗</a></section>
+<section id="content" hidden>
 <div class="layout">
 <article class="panel">
-<div class="row"><h2>台风实况</h2><small>09 月 16 日 08:00</small></div>
-<select id="choose" aria-label="切换台风"><option>第 14 号 · 云舟</option><option>第 15 号 · 星澜</option></select>
-<div aria-live="polite">
+<select id="choose" aria-label="选择台风"></select>
+<div id="kind" class="muted"></div>
 <div class="group"><span id="name"></span><span id="level"></span></div>
+<p id="obs"></p>
 <div id="pos"></div><div class="stats" id="stats"></div>
-<div id="local"></div></div>
+<div id="local" class="muted"></div>
 </article>
 <article class="map">
-<div class="row top"><h2>台风路径示意图</h2><small>演示路径 · 非精确地图</small></div>
-<div class="sea">
-<svg id="chart" viewBox="0 0 800 480" role="img" aria-label="沿海台风历史及模拟预报路径，文字数据见下方" preserveAspectRatio="xMidYMid meet">
-<defs>
-<pattern id="grid" width="80" height="80" patternUnits="userSpaceOnUse"><path d="M80 0H0V80" stroke="#fff" opacity=".62" fill="none"/></pattern>
-<path id="land" d="M-800 -600H620L400 -10 380 12 390 19 368 25 373 37 350 35 355 49 334 56 339 66 321 65 324 82 303 90 313 99 281 112 302 118 286 133 272 132 267 152 247 156 256 171 235 185 225 178 215 193 220 207 197 220 186 215 170 229 164 223 160 240 143 240 148 252 126 267 112 263 100 280 77 281 67 302 43 295 28 314 9 310 -11 332 -800 600Z M390 151L407 159 397 174 395 198 380 242 357 277 343 316 333 297 317 286 310 252 321 224 340 203 350 183 373 168Z"/>
-</defs>
-<rect x="-500" y="-500" width="1800" height="1480" fill="url(#grid)"/>
-<g id="scene">
-<use href="#land" stroke="#aed8ef" stroke-width="44" fill="none"/>
-<use href="#land" stroke="#bce2f5" stroke-width="22" fill="none"/>
-<use href="#land" fill="#f1f4e9" stroke="#8fb7ba" stroke-width="1.6"/>
-<path d="M-10 75Q80 47 111 92T240 40L305 1M-10 246L36 224 53 245 100 280" fill="none" stroke="#bacbbb" stroke-width="2" stroke-dasharray="6 4"/>
-<g fill="#f1f4e9" stroke="#90b3bb"><ellipse cx="273" cy="172" rx="6" ry="10"/><circle cx="316" cy="116" r="4"/><circle cx="335" cy="81" r="4"/><circle cx="349" cy="78" r="3"/><ellipse cx="290" cy="245" rx="4" ry="7"/><circle cx="115" cy="286" r="4"/></g>
-<g fill="#587262" font-size="18" letter-spacing="6"><text x="65" y="122">福建省</text><text x="192" y="28">浙江省</text><text x="344" y="235" writing-mode="tb" font-size="15">台湾岛</text></g>
-<g fill="#5287a7" font-size="19" letter-spacing="8"><text x="537" y="81">东海</text><text x="96" y="427">南海</text><text transform="translate(235 302) rotate(-55)" font-size="14">台湾海峡</text></g>
-<g id="track"></g><g id="places"></g>
-</g>
-</svg>
-<div class="controls"><button aria-label="放大" onclick="zoom(1)">＋</button><button aria-label="缩小" onclick="zoom(-1)">−</button><button aria-label="恢复全图" onclick="zoom(0)">⟲</button></div>
-</div>
-<div class="legend"><span><i></i>历史路径</span><span><i class="eye"></i>当前中心</span><span><i class="dash"></i>预报路径</span></div>
+<div class="row top"><h2 id="title"></h2><small>经纬度示意 · 北向上</small></div>
+<div class="sea"><svg id="chart" viewBox="0 0 720 384" role="img" aria-label="台风路径经纬度图，下方可选择各时次"></svg></div>
+<div class="legend"><span><i></i>实况轨迹</span><span><i class="eye"></i>选中位置</span><span id="legend"><i class="dash"></i>预报路径</span></div>
 </article></div>
-<article class="forecast"><div class="row"><h2>路径与强度预报</h2><small>北京时间 · 选择时次查看位置，预报路径可能调整</small></div><div id="times"></div></article>
-<footer>所有台风、观测和预警均为虚构示例。实际情况请查看 <a href="https://typhoon.nmc.cn/">中央气象台台风网</a> 和 <a href="https://www.12379.cn/">国家预警信息发布中心</a>。距离以区政府驻地为参考点估算。</footer>
+<article class="forecast"><div class="row"><h2>路径时间线</h2><small>北京时间 · 选择时次查看中心位置，预报路径可能调整</small></div><div id="times"></div></article>
+</section>
+<footer>来源为广东省气象公共服务中心 <a href="https://www.gd121.cn/tq/tf/list.shtml">广东气象网台风路径</a>。每 15 分钟计划核验一次，发布可能延迟。观测时间与核验时间分别显示。本站为非官方信息展示，防灾行动请遵循当地气象和应急部门通知。</footer>
 </main>
 <script>
-const el=id=>document.getElementById(id)
-const cities=[
-['厦门','思明区',118.08,24.45,'黄色','#efaa09','#fff7df',6,'查看当地有关户外活动调整及海上安全的通知。'],
-['福州','鼓楼区',119.3,26.08,'橙色','#f37926','#fff0e5',8,'查看当地避险场所和转移安置通知。'],
-['泉州','丰泽区',118.61,24.89,'红色','#ce3641','#ffecef',9,'查看当地政府最新紧急避险及转移指令。'],
-['温州','鹿城区',120.66,28,'蓝色','#2076ce','#e8f4ff',4,'查看当地防风准备和门窗检查提示。'],
-['汕头','金平区',116.7,23.37,'白色','#ffffff','#f5f7fa',3,'关注当地气象台后续发布的台风消息。']]
-const storms=[
-['云舟','强台风','西北',18,[[130,19],[128.8,19.5],[127.5,20],[126.3,20.6],[125,21.5],[124,22.3],[122.4,23.6],[120.8,25],[117.8,27.3]],[[14,45],[15,48],[14,42],[10,26]]],
-['星澜','强热带风暴','偏北',15,[[123,19],[124,19.5],[125.3,20.2],[126,21],[126.4,22.6],[126.6,24],[126.5,25.6],[125.8,27],[124,29]],[[10,25],[11,29],[12,34],[13,39]]]]
-const xy=([lon,lat])=>[Math.round((lon-114)*46),Math.round((29.4-lat)*45)]
-const circle=([x,y],r,fill,stroke='none',w=2)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+w+'"/>'
-const label=(x,y,s,color)=>'<text x="'+x+'" y="'+y+'" font-size="17" font-weight="bold" fill="'+color+'" stroke="white" stroke-width="4" paint-order="stroke">'+s+'</text>'
-const city=el('city'),choose=el('choose')
-cities.forEach(c=>city.add(new Option(c[0]+'市 · '+c[1])))
-let step=0,scale=1,center
-function zoom(d){
- scale=d?Math.min(2.5,Math.max(1,scale+d*.5)):1
- const [x,y]=center
- el('scene').setAttribute('transform','translate('+x+' '+y+') scale('+scale+') translate('+(-x)+' '+(-y)+')')
+const bj=time=>new Date(Date.parse(time)+28800000).toISOString().slice(0,16).replace('T',' ')
+const elapsed=t=>Date.now()-Date.parse(t)
+const fresh=t=>elapsed(t)>=-300000&&elapsed(t)<=45*60000
+const fmt=v=>v==null?'—':v
+const ranks={TD:'热带低压',TS:'热带风暴',STS:'强热带风暴',TY:'台风',STY:'强台风',SuperTY:'超强台风',SuperTYphoon:'超强台风',SUPERTY:'超强台风'}
+let data,items,index=0,selected=0
+function show(){
+ const historical=!data.storms.length
+ const stale=!fresh(data.checked)||location.protocol==='file:'
+ $('checked').textContent='上次核验 '+bj(data.checked)+'（北京时间）'
+ $('status').textContent=location.protocol==='file:'?'本地快照 · 不代表实时状态':stale?'核验已过期，当前台风状态未知':historical?'核验时责任海区无活动台风':'核验时有 '+items.length+' 个活动热带气旋'
+ $('note').textContent=stale?'请前往广东气象网确认最新情况。':historical?(items.length?'下方仅供回顾已结束的台风，不代表当前天气。':'请继续关注当地气象台发布的消息。'):'选择台风查看定位和路径。请留意各台风的观测时间。'
+ $('content').hidden=!items.length
+ if(!items.length)return
+ const s=items[index],last=s.obs.at(-1)
+ const old=elapsed(last.time.replace(' ','T')+'+08:00')>6*3600000
+ const forecast=historical||old||stale?[]:s.forecast
+ const points=s.obs.concat(forecast)
+ selected=Math.min(selected,points.length-1)
+ const p=points[selected]
+ $('kind').textContent=historical?'历史回顾 · 已结束':stale||old?'旧观测 · 请核对官网':selected>=s.obs.length?'预报点':selected===s.obs.length-1?'最新定位':'历史定位'
+ $('name').textContent=s.name
+ $('level').textContent=ranks[p.rank]||p.rank||'强度待核验'
+ $('obs').textContent=p.time.slice(0,16)+' 北京时间'
+ $('pos').textContent=Math.abs(p.lat)+(p.lat<0?'°S':'°N')+'　'+Math.abs(p.lon)+(p.lon<0?'°W':'°E')
+ const dir=p.direction==null?'—':['北','东北','东','东南','南','西南','西','西北'][Math.round(p.direction/45)%8]
+ $('stats').replaceChildren()
+ for(const [k,v,u] of [['中心最大风速',fmt(p.wind),'米/秒'],['中心风力（换算）',p.wind==null?'—':p.wind>=61.3?'17+':[0.3,1.6,3.4,5.5,8,10.8,13.9,17.2,20.8,24.5,28.5,32.7,37,41.5,46.2,51,56.1].filter(n=>p.wind>=n).length,'级'],['移动方向',dir,''],['移动速度',fmt(p.speed),'公里/时']]){
+ const div=document.createElement('div'),label=document.createElement('small'),b=document.createElement('b')
+ label.textContent=k;b.textContent=v;div.append(label,b,u);$('stats').append(div)
+ }
+ $('local').textContent='资料代码 '+s.source+' · 中心风速不代表本地风速。横线表示缺报。'
+ $('title').textContent=historical?'历史路径 · 已结束':'台风路径示意图'
+ $('legend').hidden=!forecast.length
+ const xs=points.map(p=>p.lon),ys=points.map(p=>p.lat)
+ const extent=a=>[Math.min(...a),Math.max(...a)]
+ const [l,r]=extent(xs),[b,t]=extent(ys)
+ const scale=Math.min(565/Math.max(1,r-l),268/Math.max(1,t-b))
+ const xy=p=>[380+(p.lon-(l+r)/2)*scale,180-(p.lat-(b+t)/2)*scale]
+ let svg='<g font-size="17" fill="#3e6485" text-anchor="middle">'
+ for(let i=0;i<5;i++){
+ const x=80+i*150,y=30+i*75
+ svg+='<path stroke="#b5d7ea" d="M'+x+' 30V330M80 '+y+'H680"/><text x="'+x+'" y="361">'+((x-380)/scale+(l+r)/2).toFixed(1)+'°</text><text x="40" y="'+(y+6)+'">'+((180-y)/scale+(b+t)/2).toFixed(1)+'°</text>'
+ }
+ svg+='</g>'
+ for(const [list,style] of [[s.obs,'stroke="#146fd0"'],[[last,...forecast],'stroke="#d44044" stroke-dasharray="9 6"']]){
+ svg+='<polyline fill="none" stroke-width="4" '+style+' points="'+list.map(xy).join(' ')+'"/>'
+ }
+ points.forEach((q,i)=>{const [x,y]=xy(q);svg+='<circle cx="'+x+'" cy="'+y+'" r="4" stroke="white" fill="'+(i<s.obs.length?'#146fd0':'#d44044')+'"/>'})
+ const [x,y]=xy(p)
+ $('chart').innerHTML=svg+'<circle cx="'+x+'" cy="'+y+'" r="19" fill="#e5484830"/><circle cx="'+x+'" cy="'+y+'" r="10" stroke="white" stroke-width="3" fill="#d44044"/>'
+ const row=$('times')
+ row.replaceChildren()
+ points.forEach((q,i)=>{
+ const btn=document.createElement('button')
+ btn.textContent=(i<s.obs.length?'观测 ':'预报 ')+q.time.slice(5,16)
+ btn.setAttribute('aria-pressed',i===selected)
+ btn.onclick=()=>{selected=i;show();row.children[i].focus({preventScroll:true})}
+ row.append(btn)
+ })
+ row.scrollLeft=row.children[selected].offsetLeft-row.offsetLeft-row.clientWidth/2+80
 }
-function render(){
- const [town,area,lon,lat,signal,color,bg,wind,guide]=cities[city.selectedIndex]
- const [name,level,dir,speed,points,force]=storms[choose.selectedIndex]
- const [a,b]=points[5],rad=Math.PI/180
- const h=Math.sin((b-lat)*rad/2)**2+Math.cos(b*rad)*Math.cos(lat*rad)*Math.sin((a-lon)*rad/2)**2
- const km=Math.round(12742*Math.asin(Math.sqrt(h)))
- const bearing=['东','东北','北','西北','西','西南','南','东南'][(8+Math.round(Math.atan2(b-lat,(a-lon)*Math.cos(lat*rad))*4/Math.PI))%8]
- el('alert').style.cssText='--signal:'+color+';--bg:'+bg+';--edge:'+(signal==='白色'?'#abb9c8':color+'77')+';--mark:'+(signal==='白色'?'#243c51':'white')
- el('warning').textContent=town+'市'+area+' · 台风'+signal+'预警信号'
- el('guide').textContent='演示指引｜'+guide+'实际行动请遵循当地主管部门指引。'
- el('name').textContent=name
- el('level').textContent=level
- el('pos').innerHTML='<b>'+area+ '以'+bearing+'约 '+km+' 公里</b><small>北纬 '+b+'°　东经 '+a+'°</small>'
- el('stats').innerHTML=[['中心附近最大风力',force[0][0],'级'],['中心最大风速',force[0][1],'米/秒'],['移动方向',dir,''],['移动速度',speed,'公里/时']].map(([k,v,u])=>'<div><small>'+k+'</small><b>'+v+'</b>'+u+'</div>').join('')
- el('local').innerHTML='<b>'+area+'站 · 本地观测</b><br><small>08:00　平均风 '+wind+' 级　阵风 '+(wind+2)+' 级</small>'
- const pts=points.map(xy),[x,y]=pts[5]
- center=pts[5+step]
- const blue='#106acd',red='#d13745'
- el('track').innerHTML='<polyline points="'+pts.slice(0,6).join(' ')+'" stroke="'+blue+'" fill="none" stroke-width="4"/><polyline points="'+pts.slice(5).join(' ')+'" stroke="'+red+'" fill="none" stroke-width="4" stroke-dasharray="9 6"/>'+
- pts.map((p,i)=>circle(p,5,'white',i<5?blue:red,3)).join('')+
- [68,42].map(r=>circle([x,y],r,'#ec536322','#da455777')).join('')+
- circle([x,y],22,red,'white',3)+'<use href="#storm" x="'+(x-16)+'" y="'+(y-16)+'" width="32" height="32" color="white"/>'+
- label(x+23,y-23,name,red)+(step?circle(center,13,'none','#142f49',3)+label(center[0]-59,center[1]-3,'+'+[0,12,24,48][step]+'h',red):'')
- el('places').innerHTML=cities.map(([t,,lo,la],i)=>{
- const p=xy([lo,la]),on=i===city.selectedIndex
- return circle(p,on?8:4,on?blue:'#486277','white',2)+label(p[0]-48,p[1]-6,t,on?blue:'#354f60')
- }).join('')
- el('times').innerHTML=force.map(([f,v],i)=>{
- const [lo,la]=points[5+i]
- return '<button aria-pressed="'+(step===i)+'" onclick="selectTime('+i+')">'+['当前','12 小时后','24 小时后','48 小时后'][i]+' · '+f+' 级<small>'+['16日 08:00','16日 20:00','17日 08:00','18日 08:00'][i]+'　'+v+' 米/秒</small><small>'+la+'°N　'+lo+'°E</small></button>'
- }).join('')
- zoom(0)
+function switchStorm(){
+ index=$('choose').selectedIndex
+ selected=items[index]?.obs.length-1||0
+ show()
 }
-function selectTime(i){step=i;render();el('times').children[i].focus({preventScroll:true})}
-city.onchange=()=>{el('alert').open=false;render()}
-choose.onchange=()=>{step=0;render()}
-render()
+$('choose').onchange=switchStorm
+async function update(){
+ try{
+ let next
+ if(location.protocol==='file:'){
+ if(!window.snapshot)await new Promise((resolve,reject)=>{
+ const script=document.createElement('script')
+ script.src='snapshot.js';script.onload=resolve;script.onerror=reject
+ document.head.append(script)
+ })
+ next=window.snapshot
+ }else{
+ const response=await fetch('./data.json?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(15000)})
+ if(!response.ok)throw Error()
+ next=await response.json()
+ }
+ if(!Array.isArray(next.storms)||!Number.isFinite(Date.parse(next.checked)))throw Error()
+ if(data?.checked===next.checked){show();return}
+ data=next
+ items=data.storms.length?data.storms:data.history?[data.history]:[]
+ $('choose').replaceChildren(...items.map(s=>new Option((data.storms.length?'':'历史 · ')+s.number+' '+s.name)))
+ switchStorm()
+ }catch{
+ $('status').textContent='暂时无法核验台风信息'
+ $('note').textContent='请访问广东气象网查看最新信息。'
+ $('content').hidden=true
+ }
+}
+update()
+setInterval(update,300000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)update()})
 </script>
 </html>
