@@ -20,8 +20,9 @@ function normalize(id,tracks,meta){
 async function collect(){
  const browser=await chromium.launch({channel:process.platform==='win32'?'msedge':'chrome'})
  try{
- const page=await browser.newPage()
- let active,latest,tracks={}
+ const page=await browser.newPage({timezoneId:'Asia/Shanghai',locale:'zh-CN'})
+ let active,latest,tracks={},failure
+ page.on('requestfailed',r=>{if(r.url().includes('/tc-api/tc/'))failure=r.failure()?.errorText})
  page.on('response',async r=>{
  if(!r.url().startsWith('https://www.gd121.cn/tc-api/tc/'))return
  try{
@@ -30,15 +31,16 @@ async function collect(){
  if(seq==='tcAPI_009'&&Array.isArray(data))active=data
  if(seq==='tcAPI_007')latest=Object.values(data).flat().sort((a,b)=>String(b.startTime||'').localeCompare(a.startTime||''))[0]
  if(seq==='tcAPI_002')Object.assign(tracks,data)
- }catch(e){console.log(e.message.slice(0,40));console.warn('Unreadable source response')}
+ }catch{failure='Non-JSON '+new URL(r.url()).pathname+' HTTP '+r.status()}
  })
  await page.goto(url,{waitUntil:'commit',timeout:30000})
- for(let i=0;i<60;i++){
+ for(let i=0;i<45;i++){
  await page.waitForTimeout(1000)
+ if(failure&&!active&&i>12)throw Error(failure)
  if(!active)continue
  const ids=active.map(a=>typeof a==='string'?a:a.tsId||a.id)
  if(ids.length&&!ids.every(id=>tracks[id]))continue
- if(!ids.length&&!tracks[latest?.tsId]&&i<40)continue
+ if(!ids.length&&!tracks[latest?.tsId]&&i<28)continue
  const storms=ids.map((id,i)=>normalize(id,tracks,active[i]))
  const history=!ids.length&&latest?.active===0&&tracks[latest.tsId]?normalize(latest.tsId,tracks,latest):null
  return {checked:new Date().toISOString(),storms,history}
@@ -54,7 +56,15 @@ async function main(){
  fs.writeFileSync('snapshot.js','window.snapshot='+JSON.stringify(snapshot))
  console.log(snapshot.checked,snapshot.storms.length,snapshot.history?.name)
  return
- }catch(e){console.error(e.message)}
+ }catch(e){console.error('::warning::'+e.message.split('\n')[0])}
+ }
+ if(process.env.GITHUB_ACTIONS){
+ const previous=await fetch('https://zhuang-fang-yi.github.io/coastal-typhoon-watch/data.json',{signal:AbortSignal.timeout(15000)})
+ if(previous.status===404){
+ console.warn('::warning::First publication uses dated history only. Current storm state unknown.')
+ fs.copyFileSync('bootstrap.json','data.json')
+ return
+ }
  }
  process.exitCode=1
 }
