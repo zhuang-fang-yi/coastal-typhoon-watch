@@ -130,9 +130,9 @@ const ranks={TD:'热带低压',TS:'热带风暴',STS:'强热带风暴',TY:'台�
 let data,items,index=0,selected=0
 function show(){
  const historical=!data.storms.length
- const stale=!fresh(data.checked)||location.protocol==='file:'
+ const stale=data.backup||!fresh(data.checked)||location.protocol==='file:'
  $('checked').textContent='上次核验 '+bj(data.checked)+'（北京时间）'
- $('status').textContent=location.protocol==='file:'?'本地快照 · 不代表实时状态':stale?'核验已过期，当前台风状态未知':historical?'核验时责任海区无活动台风':'核验时有 '+items.length+' 个活动热带气旋'
+ $('status').textContent=location.protocol==='file:'?'本地快照 · 不代表实时状态':data.backup?'自动采集失败 · 当前台风状态未知':stale?'核验已过期，当前台风状态未知':historical?'核验时责任海区无活动台风':'核验时有 '+items.length+' 个活动热带气旋'
  $('note').textContent=stale?'请前往广东气象网确认最新情况。':historical?(items.length?'下方仅供回顾已结束的台风，不代表当前天气。':'请继续关注当地气象台发布的消息。'):'选择台风查看定位和路径。请留意各台风的观测时间。'
  $('content').hidden=!items.length
  if(!items.length)return
