@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>海岸风眼 · 台风实况与预警（演示）</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f6fa;color:#132f49;font:15px/1.55 "Microsoft YaHei",sans-serif}
+header{background:white;border-bottom:1px solid #dce5ee}
+main,header>div{width:min(1220px,94%);margin:auto}
+header>div,.row,.group,summary{display:flex;align-items:center;gap:12px}
+header>div,.row,summary{justify-content:space-between}
+header>div{min-height:76px}
+h1,h2,p{margin:0}
+h1{font-size:23px;letter-spacing:1px}
+h2{font-size:19px}
+small,.muted,footer{color:#526b82;font-size:14px}
+.demo{color:#15598c;background:#e6f3ff;padding:6px 12px;border-radius:6px;font-weight:bold;font-size:14px}
+button,select,summary{cursor:pointer;font:inherit;color:inherit}
+button,select{background:white;border:1px solid #ccd9e4;border-radius:8px;padding:8px 12px;font-weight:bold}
+button:hover,select:hover{border-color:#1776d3;color:#1166b6}
+main{padding:24px 0}
+article,details{border-radius:16px;border:1px solid #dae4ed;background:white;overflow:hidden}
+details{background:var(--bg);border-color:var(--edge);margin-bottom:20px}
+summary{padding:18px 24px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary b{font-size:19px}
+summary small{display:block;margin-top:3px;color:#594d40}
+summary strong{font-size:14px}
+summary strong:after{content:' ﹀'}
+details[open] strong:after{content:' ︿'}
+#guide{padding:0 24px 18px}
+#shield{width:42px;flex:none}
+.layout{display:grid;grid-template-columns:370px 1fr;gap:20px}
+.panel,.top{padding:22px}
+.panel select{width:100%;margin:18px 0 12px;font-size:17px;background:#f6f9fc}
+#name{font-size:32px;font-weight:bold}
+#level{background:#e6efff;color:#145db2;padding:3px 10px;border-radius:6px;font-weight:bold}
+#pos{margin:14px 0 18px}
+#pos b{display:block;font-size:18px;margin-bottom:4px}
+.stats{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid #e1e8ee;padding:17px 0;gap:18px 8px}
+.stats small{display:block}
+.stats b{font:700 28px/1.5 Arial,"Microsoft YaHei";margin-right:5px}
+.stats div:first-child b{color:#106acd}
+#local{padding-top:14px}
+.map{display:flex;flex-direction:column}
+.top{padding-block:16px}
+#chart{display:block;width:100%;height:100%;position:absolute;inset:0}
+.sea{position:relative;flex:1;min-height:370px;background:#cde8f9}
+.controls{position:absolute;right:12px;top:12px;display:grid;gap:4px}
+.controls button{padding:0;width:38px;height:38px;font-size:19px}
+.legend{display:flex;gap:22px;flex-wrap:wrap;padding:14px 20px;font-size:14px}
+i{display:inline-block;width:28px;border-top:3px solid #146fd0;vertical-align:middle;margin-right:7px}
+.dash{border-top:3px dashed #d44044}
+.eye{width:13px;height:13px;border:3px solid white;box-shadow:0 0 0 2px #d44044;background:#d44044;border-radius:50%}
+.forecast{margin-top:20px;padding:20px 24px}
+#times{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
+#times button{text-align:left;line-height:1.8}
+#times small{display:block;font-weight:400}
+button[aria-pressed=true]{border-color:#176ec8;background:#edf6ff;color:#115fab}
+footer{margin:18px 0}
+a{color:#1563ae}
+@media(max-width:960px){.layout{grid-template-columns:320px 1fr}.panel{padding:16px}.legend{gap:14px}.subtitle{display:none}}
+@media(max-width:790px){
+.layout{display:block}.map{margin-top:14px}.sea{min-height:0;aspect-ratio:1.55}
+header>div{flex-wrap:wrap;gap:8px;padding:12px 0}.demo{order:3;width:100%;text-align:center}
+h1{font-size:18px}.group{gap:7px}header select{max-width:46vw;padding:7px;font-size:14px}
+main{padding-top:14px}summary{padding:14px;flex-wrap:wrap;gap:6px}summary b{font-size:16px}summary strong{margin-left:40px}
+#shield{width:32px}details{margin-bottom:14px}
+#times{grid-template-columns:1fr 1fr}.forecast,.top{padding:14px}.row{flex-wrap:wrap;gap:4px}
+.legend{font-size:12px;gap:10px;padding:12px}.controls{top:5px;right:5px}.controls button{width:32px;height:32px}
+#times button{font-size:14px;padding:6px}small,.muted{font-size:13px}
+}
+</style>
+<svg width="0" height="0" style="position:absolute"><symbol id="storm" viewBox="0 0 40 40"><path fill="currentColor" fill-rule="evenodd" d="M34 1Q10 0 6 17Q3 29 15 33L6 39Q30 40 34 23Q37 11 25 7ZM20 13a7 7 0 1 0 .01 0"/></symbol></svg>
+<header><div>
+<div class="group"><svg width="39" height="39" color="#106acd"><use href="#storm"/></svg><h1>海岸风眼</h1><span class="subtitle muted">台风实况与预警</span></div>
+<span class="demo">数据仅为演示使用，请勿据此作出防灾决策</span>
+<select id="city" aria-label="选择所在地区"></select>
+</div></header>
+<main>
+<details id="alert">
+<summary><span class="group"><svg id="shield" viewBox="0 0 40 40"><path d="M20 2L37 34H3Z" stroke="var(--signal)" fill="var(--signal)" stroke-linejoin="round" stroke-width="4"/><path d="M20 13v10m0 3v3" stroke="var(--mark)" stroke-width="3.6"/></svg>
+<span aria-live="polite"><b id="warning"></b><small>模拟气象台 · 09 月 16 日 08:10 发布（演示）</small></span></span>
+<strong>防御指引</strong></summary>
+<p id="guide"></p></details>
+<div class="layout">
+<article class="panel">
+<div class="row"><h2>台风实况</h2><small>09 月 16 日 08:00</small></div>
+<select id="choose" aria-label="切换台风"><option>第 14 号 · 云舟</option><option>第 15 号 · 星澜</option></select>
+<div aria-live="polite">
+<div class="group"><span id="name"></span><span id="level"></span></div>
+<div id="pos"></div><div class="stats" id="stats"></div>
+<div id="local"></div></div>
+</article>
+<article class="map">
+<div class="row top"><h2>台风路径示意图</h2><small>演示路径 · 非精确地图</small></div>
+<div class="sea">
+<svg id="chart" viewBox="0 0 800 480" role="img" aria-label="沿海台风历史及模拟预报路径，文字数据见下方" preserveAspectRatio="xMidYMid meet">
+<defs>
+<pattern id="grid" width="80" height="80" patternUnits="userSpaceOnUse"><path d="M80 0H0V80" stroke="#fff" opacity=".62" fill="none"/></pattern>
+<path id="land" d="M-800 -600H620L400 -10 380 12 390 19 368 25 373 37 350 35 355 49 334 56 339 66 321 65 324 82 303 90 313 99 281 112 302 118 286 133 272 132 267 152 247 156 256 171 235 185 225 178 215 193 220 207 197 220 186 215 170 229 164 223 160 240 143 240 148 252 126 267 112 263 100 280 77 281 67 302 43 295 28 314 9 310 -11 332 -800 600Z M390 151L407 159 397 174 395 198 380 242 357 277 343 316 333 297 317 286 310 252 321 224 340 203 350 183 373 168Z"/>
+</defs>
+<rect x="-500" y="-500" width="1800" height="1480" fill="url(#grid)"/>
+<g id="scene">
+<use href="#land" stroke="#aed8ef" stroke-width="44" fill="none"/>
+<use href="#land" stroke="#bce2f5" stroke-width="22" fill="none"/>
+<use href="#land" fill="#f1f4e9" stroke="#8fb7ba" stroke-width="1.6"/>
+<path d="M-10 75Q80 47 111 92T240 40L305 1M-10 246L36 224 53 245 100 280" fill="none" stroke="#bacbbb" stroke-width="2" stroke-dasharray="6 4"/>
+<g fill="#f1f4e9" stroke="#90b3bb"><ellipse cx="273" cy="172" rx="6" ry="10"/><circle cx="316" cy="116" r="4"/><circle cx="335" cy="81" r="4"/><circle cx="349" cy="78" r="3"/><ellipse cx="290" cy="245" rx="4" ry="7"/><circle cx="115" cy="286" r="4"/></g>
+<g fill="#587262" font-size="18" letter-spacing="6"><text x="65" y="122">福建省</text><text x="192" y="28">浙江省</text><text x="344" y="235" writing-mode="tb" font-size="15">台湾岛</text></g>
+<g fill="#5287a7" font-size="19" letter-spacing="8"><text x="537" y="81">东海</text><text x="96" y="427">南海</text><text transform="translate(235 302) rotate(-55)" font-size="14">台湾海峡</text></g>
+<g id="track"></g><g id="places"></g>
+</g>
+</svg>
+<div class="controls"><button aria-label="放大" onclick="zoom(1)">＋</button><button aria-label="缩小" onclick="zoom(-1)">−</button><button aria-label="恢复全图" onclick="zoom(0)">⟲</button></div>
+</div>
+<div class="legend"><span><i></i>历史路径</span><span><i class="eye"></i>当前中心</span><span><i class="dash"></i>预报路径</span></div>
+</article></div>
+<article class="forecast"><div class="row"><h2>路径与强度预报</h2><small>北京时间 · 选择时次查看位置，预报路径可能调整</small></div><div id="times"></div></article>
+<footer>所有台风、观测和预警均为虚构示例。实际情况请查看 <a href="https://typhoon.nmc.cn/">中央气象台台风网</a> 和 <a href="https://www.12379.cn/">国家预警信息发布中心</a>。距离以区政府驻地为参考点估算。</footer>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+const cities=[
+['厦门','思明区',118.08,24.45,'黄色','#efaa09','#fff7df',6,'查看当地有关户外活动调整及海上安全的通知。'],
+['福州','鼓楼区',119.3,26.08,'橙色','#f37926','#fff0e5',8,'查看当地避险场所和转移安置通知。'],
+['泉州','丰泽区',118.61,24.89,'红色','#ce3641','#ffecef',9,'查看当地政府最新紧急避险及转移指令。'],
+['温州','鹿城区',120.66,28,'蓝色','#2076ce','#e8f4ff',4,'查看当地防风准备和门窗检查提示。'],
+['汕头','金平区',116.7,23.37,'白色','#ffffff','#f5f7fa',3,'关注当地气象台后续发布的台风消息。']]
+const storms=[
+['云舟','强台风','西北',18,[[130,19],[128.8,19.5],[127.5,20],[126.3,20.6],[125,21.5],[124,22.3],[122.4,23.6],[120.8,25],[117.8,27.3]],[[14,45],[15,48],[14,42],[10,26]]],
+['星澜','强热带风暴','偏北',15,[[123,19],[124,19.5],[125.3,20.2],[126,21],[126.4,22.6],[126.6,24],[126.5,25.6],[125.8,27],[124,29]],[[10,25],[11,29],[12,34],[13,39]]]]
+const xy=([lon,lat])=>[Math.round((lon-114)*46),Math.round((29.4-lat)*45)]
+const circle=([x,y],r,fill,stroke='none',w=2)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+w+'"/>'
+const label=(x,y,s,color)=>'<text x="'+x+'" y="'+y+'" font-size="17" font-weight="bold" fill="'+color+'" stroke="white" stroke-width="4" paint-order="stroke">'+s+'</text>'
+const city=el('city'),choose=el('choose')
+cities.forEach(c=>city.add(new Option(c[0]+'市 · '+c[1])))
+let step=0,scale=1,center
+function zoom(d){
+ scale=d?Math.min(2.5,Math.max(1,scale+d*.5)):1
+ const [x,y]=center
+ el('scene').setAttribute('transform','translate('+x+' '+y+') scale('+scale+') translate('+(-x)+' '+(-y)+')')
+}
+function render(){
+ const [town,area,lon,lat,signal,color,bg,wind,guide]=cities[city.selectedIndex]
+ const [name,level,dir,speed,points,force]=storms[choose.selectedIndex]
+ const [a,b]=points[5],rad=Math.PI/180
+ const h=Math.sin((b-lat)*rad/2)**2+Math.cos(b*rad)*Math.cos(lat*rad)*Math.sin((a-lon)*rad/2)**2
+ const km=Math.round(12742*Math.asin(Math.sqrt(h)))
+ const bearing=['东','东北','北','西北','西','西南','南','东南'][(8+Math.round(Math.atan2(b-lat,(a-lon)*Math.cos(lat*rad))*4/Math.PI))%8]
+ el('alert').style.cssText='--signal:'+color+';--bg:'+bg+';--edge:'+(signal==='白色'?'#abb9c8':color+'77')+';--mark:'+(signal==='白色'?'#243c51':'white')
+ el('warning').textContent=town+'市'+area+' · 台风'+signal+'预警信号'
+ el('guide').textContent='演示指引｜'+guide+'实际行动请遵循当地主管部门指引。'
+ el('name').textContent=name
+ el('level').textContent=level
+ el('pos').innerHTML='<b>'+area+ '以'+bearing+'约 '+km+' 公里</b><small>北纬 '+b+'°　东经 '+a+'°</small>'
+ el('stats').innerHTML=[['中心附近最大风力',force[0][0],'级'],['中心最大风速',force[0][1],'米/秒'],['移动方向',dir,''],['移动速度',speed,'公里/时']].map(([k,v,u])=>'<div><small>'+k+'</small><b>'+v+'</b>'+u+'</div>').join('')
+ el('local').innerHTML='<b>'+area+'站 · 本地观测</b><br><small>08:00　平均风 '+wind+' 级　阵风 '+(wind+2)+' 级</small>'
+ const pts=points.map(xy),[x,y]=pts[5]
+ center=pts[5+step]
+ const blue='#106acd',red='#d13745'
+ el('track').innerHTML='<polyline points="'+pts.slice(0,6).join(' ')+'" stroke="'+blue+'" fill="none" stroke-width="4"/><polyline points="'+pts.slice(5).join(' ')+'" stroke="'+red+'" fill="none" stroke-width="4" stroke-dasharray="9 6"/>'+
+ pts.map((p,i)=>circle(p,5,'white',i<5?blue:red,3)).join('')+
+ [68,42].map(r=>circle([x,y],r,'#ec536322','#da455777')).join('')+
+ circle([x,y],22,red,'white',3)+'<use href="#storm" x="'+(x-16)+'" y="'+(y-16)+'" width="32" height="32" color="white"/>'+
+ label(x+23,y-23,name,red)+(step?circle(center,13,'none','#142f49',3)+label(center[0]-59,center[1]-3,'+'+[0,12,24,48][step]+'h',red):'')
+ el('places').innerHTML=cities.map(([t,,lo,la],i)=>{
+ const p=xy([lo,la]),on=i===city.selectedIndex
+ return circle(p,on?8:4,on?blue:'#486277','white',2)+label(p[0]-48,p[1]-6,t,on?blue:'#354f60')
+ }).join('')
+ el('times').innerHTML=force.map(([f,v],i)=>{
+ const [lo,la]=points[5+i]
+ return '<button aria-pressed="'+(step===i)+'" onclick="selectTime('+i+')">'+['当前','12 小时后','24 小时后','48 小时后'][i]+' · '+f+' 级<small>'+['16日 08:00','16日 20:00','17日 08:00','18日 08:00'][i]+'　'+v+' 米/秒</small><small>'+la+'°N　'+lo+'°E</small></button>'
+ }).join('')
+ zoom(0)
+}
+function selectTime(i){step=i;render();el('times').children[i].focus({preventScroll:true})}
+city.onchange=()=>{el('alert').open=false;render()}
+choose.onchange=()=>{step=0;render()}
+render()
+</script>
+</html>
