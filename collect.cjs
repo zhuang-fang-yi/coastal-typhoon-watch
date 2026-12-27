@@ -41,7 +41,8 @@ async function collect(){
  if(seq==='tcAPI_002')Object.assign(tracks,data)
  }catch{failure='Non-JSON '+new URL(r.url()).pathname+' HTTP '+r.status()}
  })
- await page.goto(url,{waitUntil:'commit',timeout:30000})
+ const doc=await page.goto(url,{waitUntil:'commit',timeout:30000})
+ if(!doc.ok())throw Error('Guangdong HTTP '+doc.status())
  for(let i=0;i<65;i++){
  await page.waitForTimeout(1000)
  if(failure&&!active&&i>12)throw Error(failure)
@@ -57,10 +58,45 @@ async function collect(){
  throw Error('Incomplete list or track: '+title+' '+[...signals].join(', '))
  }finally{await browser.close()}
 }
+async function readNmc(key){
+ const response=await fetch('https://typhoon.nmc.cn/weatherservice/typhoon/jsons/'+key,{signal:AbortSignal.timeout(16000)})
+ if(!response.ok)throw Error('NMC HTTP '+response.status)
+ const text=(await response.text()).trim()
+ if(!text.startsWith('typhoon_jsons_'+key+'('))throw Error('Unexpected NMC response')
+ return JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1))
+}
+async function nmcStorm(row){
+ const id=row[0]
+ if(!Number.isSafeInteger(id))throw Error('Invalid NMC id')
+ const {typhoon:s}=await readNmc('view_'+id)
+ if(s[0]!==id||s[7]!==row[7]||!s[8]?.length)throw Error('Inconsistent NMC report')
+ const time=ms=>new Date(ms+28800000).toISOString().slice(0,19).replace('T',' ')
+ const dirs='N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW'.split(' ')
+ const path=s[8].sort((a,b)=>a[2]-b[2])
+ const obs=path.map(p=>{
+ const d=dirs.indexOf(p[8])
+ if(!Number.isFinite(p[2]))throw Error('Missing timestamp')
+ return point({bjDatetime:time(p[2]),lon:p[4],lat:p[5],windSpeed:p[7],pressure:p[6],speed:p[9],trank:p[3],direction:d<0?null:d*22.5})
+ })
+ const last=path.at(-1)
+ const forecast=row[7]==='stop'?[]:(last[11]?.BABJ||[]).filter(f=>f[0]>0&&f[1]===last[1]).map(f=>point({bjDatetime:time(last[2]+f[0]*3600000),lon:f[2],lat:f[3],pressure:f[4],windSpeed:f[5],trank:f[7]}))
+ return {name:s[2]?.trim()||'未命名',number:s[3]||'',source:'BABJ',obs,forecast}
+}
+async function national(){
+ const {typhoonList:list}=await readNmc('list_default')
+ if(!Array.isArray(list)||!list.length||list.some(row=>!Array.isArray(row)||!row[7]))throw Error('Invalid NMC list')
+ const ongoing=list.filter(r=>r[7]!=='stop')
+ const storms=await Promise.all(ongoing.map(nmcStorm))
+ const history=storms.length?null:await nmcStorm(list[0])
+ return {provider:'nmc',checked:new Date().toISOString(),storms,history}
+}
 async function main(){
  for(let attempt=1;attempt<=2;attempt++){
  try{
- const snapshot=await collect()
+ const snapshot=await collect().catch(async e=>{
+ console.warn('::warning::'+e.message.split('\n')[0]+'; checking NMC')
+ return national()
+ })
  fs.writeFileSync('data.json',JSON.stringify(snapshot))
  fs.writeFileSync('snapshot.js','window.snapshot='+JSON.stringify(snapshot))
  console.log(snapshot.checked,snapshot.storms.length,snapshot.history?.name)
@@ -77,4 +113,5 @@ async function main(){
  }
  process.exitCode=1
 }
-main()
+if(require.main===module)main()
+module.exports={national}
