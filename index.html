@@ -98,8 +98,8 @@ const $=id=>document.getElementById(id)
 </div></header>
 <main>
 <section id="summary" aria-live="polite">
-<div class="row"><b>广东气象网 · 责任海区</b><span id="checked">北京时间</span></div>
-<h2 id="status">正在核验台风信息…</h2><div id="note"></div>
+<div class="row"><b id="provider">台风路径</b><span id="checked">北京时间</span></div>
+<h2 id="status">正在核验台风信息…</h2><div id="note"></div><button id="retry" style="margin-top:12px;color:#133961">重新加载</button>
 </section>
 <section class="notice row"><div><h2>本地预警需另行查询</h2>本站未接入区县预警。台风列表为空不代表当地没有预警。</div><a href="https://www.gd121.cn/yj/index.shtml">查看广东官方预警 ↗</a></section>
 <section id="content" hidden>
@@ -119,7 +119,7 @@ const $=id=>document.getElementById(id)
 </article></div>
 <article class="forecast"><div class="row"><h2>路径时间线</h2><small>北京时间 · 选择时次查看中心位置，预报路径可能调整</small></div><div id="times"></div></article>
 </section>
-<footer>来源为广东省气象公共服务中心 <a href="https://www.gd121.cn/tq/tf/list.shtml">广东气象网台风路径</a>。每 15 分钟计划核验一次，发布可能延迟。观测时间与核验时间分别显示。本站为非官方信息展示，防灾行动请遵循当地气象和应急部门通知。</footer>
+<footer>数据优先取自广东省气象公共服务中心 <a href="https://www.gd121.cn/tq/tf/list.shtml">广东气象网台风路径</a>，备用来源为 <a href="https://typhoon.nmc.cn/">中央气象台台风网</a>。每 15 分钟计划核验一次，发布可能延迟。观测时间与核验时间分别显示。本站为非官方信息展示，防灾行动请遵循当地气象和应急部门通知。</footer>
 </main>
 <script>
 const bj=time=>new Date(Date.parse(time)+28800000).toISOString().slice(0,16).replace('T',' ')
@@ -130,10 +130,13 @@ const ranks={TD:'热带低压',TS:'热带风暴',STS:'强热带风暴',TY:'台�
 let data,items,index=0,selected=0
 function show(){
  const historical=!data.storms.length
- const stale=data.backup||!fresh(data.checked)||location.protocol==='file:'
+ const national=data.provider==='nmc'
+ $('provider').textContent=national?'中央气象台台风网 · 备用来源':'广东气象网 · 责任海区'
+ const stale=offline||data.backup||!fresh(data.checked)||location.protocol==='file:'
  $('checked').textContent='上次核验 '+bj(data.checked)+'（北京时间）'
- $('status').textContent=location.protocol==='file:'?'本地快照 · 不代表实时状态':data.backup?'自动采集失败 · 当前台风状态未知':stale?'核验已过期，当前台风状态未知':historical?'核验时责任海区无活动台风':'核验时有 '+items.length+' 个活动热带气旋'
+ $('status').textContent=location.protocol==='file:'?'本地快照 · 不代表实时状态':offline?'数据加载失败 · 当前台风状态未知':data.backup?'自动采集失败 · 当前台风状态未知':stale?'核验已过期，当前台风状态未知':historical?(national?'中央气象台列表暂无活动台风':'核验时责任海区无活动台风'):'核验时有 '+items.length+' 个活动热带气旋'
  $('note').textContent=stale?'请前往广东气象网确认最新情况。':historical?(items.length?'下方仅供回顾已结束的台风，不代表当前天气。':'请继续关注当地气象台发布的消息。'):'选择台风查看定位和路径。请留意各台风的观测时间。'
+ if(national)$('note').textContent='广东气象网暂不可用。'+$('note').textContent
  $('content').hidden=!items.length
  if(!items.length)return
  const s=items[index],last=s.obs.at(-1)
@@ -190,7 +193,13 @@ function switchStorm(){
  show()
 }
 $('choose').onchange=switchStorm
+let offline=false
+const fallback={"checked":"2026-12-27T07:18:37.174Z","storms":[],"history":{"name":"查帕卡","number":"2632","source":"BCGZ","obs":[{"time":"2026-11-07 14:00:00","lat":19.7,"lon":143.2,"wind":20,"speed":27,"direction":296,"rank":"TS","pressure":995},{"time":"2026-11-07 20:00:00","lat":20.4,"lon":142.1,"wind":23,"speed":24,"direction":296,"rank":"TS","pressure":990},{"time":"2026-11-08 02:00:00","lat":21.1,"lon":140.1,"wind":25,"speed":21,"direction":296,"rank":"STS","pressure":985},{"time":"2026-11-08 08:00:00","lat":21.5,"lon":138.6,"wind":28,"speed":24,"direction":296,"rank":"STS","pressure":982},{"time":"2026-11-08 14:00:00","lat":22,"lon":137.5,"wind":28,"speed":22,"direction":296,"rank":"STS","pressure":982},{"time":"2026-11-08 20:00:00","lat":22.4,"lon":136.4,"wind":33,"speed":16,"direction":315,"rank":"TY","pressure":975},{"time":"2026-11-09 02:00:00","lat":22.8,"lon":135.7,"wind":33,"speed":12,"direction":315,"rank":"TY","pressure":975},{"time":"2026-11-09 08:00:00","lat":23.7,"lon":135.2,"wind":33,"speed":18,"direction":323,"rank":"TY","pressure":975},{"time":"2026-11-09 14:00:00","lat":24,"lon":134.9,"wind":35,"speed":14,"direction":68,"rank":"TY","pressure":970},{"time":"2026-11-09 20:00:00","lat":24.3,"lon":135.3,"wind":40,"speed":23,"direction":68,"rank":"TY","pressure":960},{"time":"2026-11-10 02:00:00","lat":24.7,"lon":136.4,"wind":42,"speed":32,"direction":68,"rank":"STY","pressure":955},{"time":"2026-11-10 08:00:00","lat":25,"lon":138,"wind":45,"speed":36,"direction":68,"rank":"STY","pressure":950},{"time":"2026-11-10 14:00:00","lat":25.4,"lon":139.7,"wind":42,"speed":39,"direction":68,"rank":"STY","pressure":955},{"time":"2026-11-10 20:00:00","lat":26,"lon":141.8,"wind":38,"speed":42,"direction":68,"rank":"TY","pressure":965},{"time":"2026-11-11 02:00:00","lat":26.9,"lon":144.5,"wind":35,"speed":46,"direction":68,"rank":"TY","pressure":970},{"time":"2026-11-11 08:00:00","lat":28,"lon":147.5,"wind":35,"speed":45,"direction":68,"rank":"TY","pressure":970},{"time":"2026-11-11 14:00:00","lat":28.7,"lon":149.9,"wind":33,"speed":45,"direction":68,"rank":"TY","pressure":975}],"forecast":[]},"backup":true}
+$('retry').onclick=update
 async function update(){
+ if($('retry').disabled)return
+ $('retry').disabled=true
+ $('retry').textContent='正在加载…'
  try{
  let next
  if(location.protocol==='file:'){
@@ -206,15 +215,26 @@ async function update(){
  next=await response.json()
  }
  if(!Array.isArray(next.storms)||!Number.isFinite(Date.parse(next.checked)))throw Error()
+ for(const storm of [...next.storms,...(next.history?[next.history]:[])]){
+ if(!storm.obs?.length||!Array.isArray(storm.forecast)||[...storm.obs,...storm.forecast].some(p=>!Number.isFinite(p.lat)||!Number.isFinite(p.lon)||typeof p.time!=='string'))throw Error()
+ }
+ offline=false
  if(data?.checked===next.checked){show();return}
  data=next
  items=data.storms.length?data.storms:data.history?[data.history]:[]
  $('choose').replaceChildren(...items.map(s=>new Option((data.storms.length?'':'历史 · ')+s.number+' '+s.name)))
  switchStorm()
  }catch{
- $('status').textContent='暂时无法核验台风信息'
- $('note').textContent='请访问广东气象网查看最新信息。'
- $('content').hidden=true
+ offline=true
+ if(!data){
+ data=fallback
+ items=[fallback.history]
+ $('choose').replaceChildren(new Option('历史 · '+fallback.history.name))
+ switchStorm()
+ }else show()
+ }finally{
+ $('retry').disabled=false
+ $('retry').textContent='重新加载'
  }
 }
 update()
